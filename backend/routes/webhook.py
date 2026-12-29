@@ -50,7 +50,11 @@ async def chrome_enrollment_webhook(
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split("Bearer ")[-1]
         try:
-            id_info = id_token.verify_oauth2_token(token, requests.Request())
+            expected_audience = os.getenv("PUBSUB_PUSH_AUDIENCE") or None
+            id_info = id_token.verify_oauth2_token(token, requests.Request(), audience=expected_audience)
+            expected_sa = os.getenv("PUBSUB_PUSH_SA_EMAIL")
+            if expected_sa and id_info.get("email") != expected_sa:
+                raise HTTPException(status_code=403, detail="Unexpected Pub/Sub push service account")
             if not id_info.get("email") and not id_info.get("sub"):
                 raise HTTPException(status_code=401, detail="Invalid OIDC token payload from Pub/Sub")
         except Exception as e:
@@ -125,7 +129,11 @@ async def mobile_audit_webhook(
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split("Bearer ")[-1]
         try:
-            id_info = id_token.verify_oauth2_token(token, requests.Request())
+            expected_audience = os.getenv("PUBSUB_PUSH_AUDIENCE") or None
+            id_info = id_token.verify_oauth2_token(token, requests.Request(), audience=expected_audience)
+            expected_sa = os.getenv("PUBSUB_PUSH_SA_EMAIL")
+            if expected_sa and id_info.get("email") != expected_sa:
+                raise HTTPException(status_code=403, detail="Unexpected Pub/Sub push service account")
             if not id_info.get("email") and not id_info.get("sub"):
                 raise HTTPException(status_code=401, detail="Invalid OIDC token payload from Pub/Sub")
         except Exception as e:
