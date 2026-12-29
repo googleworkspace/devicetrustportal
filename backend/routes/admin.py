@@ -55,6 +55,8 @@ def get_current_user_email(
                     )
                 else:
                     raise
+            if id_info.get("email_verified") is False:
+                raise HTTPException(status_code=401, detail="Google account email is not verified.")
             email = id_info.get("email")
             if email:
                 try:
@@ -77,8 +79,22 @@ def get_current_user_email(
         except Exception as e:
             print(f"Google ID token validation failed: {e}")
 
-    if x_goog_authenticated_user_email:
-        if x_goog_iap_jwt_assertion or os.getenv("TRUST_IAP_HEADERS", "false").lower() == "true":
+    if x_goog_iap_jwt_assertion:
+        try:
+            iap_audience = os.getenv("IAP_AUDIENCE") or None
+            iap_info = id_token.verify_token(
+                x_goog_iap_jwt_assertion,
+                _GOOGLE_AUTH_REQUEST,
+                audience=iap_audience,
+                certs_url="https://www.gstatic.com/iap/verify/public_key",
+            )
+            iap_email = iap_info.get("email")
+            if iap_email:
+                return iap_email
+        except Exception as e:
+            print(f"IAP JWT assertion validation failed: {e}")
+    elif x_goog_authenticated_user_email:
+        if os.getenv("TRUST_IAP_HEADERS", "false").lower() == "true":
             if ":" in x_goog_authenticated_user_email:
                 return x_goog_authenticated_user_email.split(":")[-1]
             return x_goog_authenticated_user_email

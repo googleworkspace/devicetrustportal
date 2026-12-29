@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import random
+import secrets
 import datetime
 from typing import Optional, Dict, Any
 from pydantic import BaseModel
@@ -218,7 +218,7 @@ def generate_pairing_code(user_email: str = Depends(get_current_user_email)):
         )
 
     # Generate 6-digit numeric code valid for 24 hours (86,400 seconds)
-    code = f"{random.randint(100000, 999999)}"
+    code = f"{secrets.randbelow(900000) + 100000}"
     expires_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
         seconds=PAIRING_CODE_TTL_SECONDS
     )
